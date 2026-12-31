@@ -285,6 +285,9 @@ async function init() {
       state.loadProgress.stt = 100;
       state.sttLabel = 'TinyASR';
       renderStackInfo();
+      if (state.llmReady && !state.isListening && !state.isProcessing) {
+        setStatus('idle', 'Tap to speak');
+      }
     })
     .catch((err) => {
       console.error('[Nadha] TinyASR failed:', err);
