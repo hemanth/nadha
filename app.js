@@ -1,7 +1,7 @@
 /**
  * Nadha - Voice LLM Interface
  * 
- * STT: Whisper via Transformers.js (local models)
+ * STT: TinyASR WASM streaming (865 KB Rust WASM + 33.4 MB INT4 Zipformer + Silero VAD)
  * LLM: SmolLM2-360M via Wllama
  * TTS: Supertonic-2 via ONNX Runtime (local models)
  */
@@ -53,10 +53,10 @@ const elements = {
 // Interesting facts about the models
 const modelFacts = [
     "� Llama-3.2-1B is Meta's latest efficient language model",
-    "💻 The Whisper model can transcribe 99 different languages",
+    "💻 TinyASR runs 100% offline in an 865 KB Rust WASM binary",
     "🎵 Supertonic TTS uses neural vocoder technology for natural speech",
     "⚡ All models run 100% in your browser - no data leaves your device",
-    "🎤 Whisper was trained on 680,000 hours of audio data",
+    "🎤 TinyASR packs built-in punctuation, Silero VAD, and INT4 Zipformer weights",
     "🏠 Everything runs locally using WebAssembly (WASM)",
     "🔒 Your conversations are completely private - no server involved",
     "📊 Llama-3.2-1B has 1 billion parameters in just ~600MB",
@@ -120,9 +120,9 @@ async function initTTS() {
     updateProgress(0, 'Initializing...', 'Loading TTS...');
 
     try {
-        // Load from local models
-        const onnxDir = '/models/supertonic';
-        const voiceStylePath = '/models/supertonic/M1.json';
+        // Load from relative models path so /ai/nadha/ resolves cleanly
+        const onnxDir = './models/supertonic';
+        const voiceStylePath = './models/supertonic/M1.json';
 
         // Try WebGPU first (much faster), then fall back to WASM
         const result = await loadTextToSpeech(onnxDir, {
@@ -736,16 +736,16 @@ async function init() {
         prebakeAcknowledgments();
     }
 
-    // Load Whisper STT
+    // Load TinyASR STT
     try {
-        updateProgress(30, 'Initializing...', 'Loading Whisper STT...');
+        updateProgress(30, 'Initializing...', 'Loading TinyASR STT...');
         await initWhisperSTT((pct, file) => {
-            updateProgress(30 + Math.round(pct * 0.25), `${pct}%`, 'Loading Whisper STT...');
+            updateProgress(30 + Math.round(pct * 0.25), `${pct}%`, 'Loading TinyASR STT...');
         });
         state.whisperReady = true;
-        console.log('[Nadha] Whisper STT ready');
+        console.log('[Nadha] TinyASR STT ready');
     } catch (err) {
-        console.error('[Nadha] Whisper failed:', err);
+        console.error('[Nadha] TinyASR failed:', err);
     }
 
     // Load LLM
