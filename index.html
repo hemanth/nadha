@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nadha - On-Device Voice AI</title>
-    <meta name="description" content="Talk privately in your browser with TinyASR speech recognition, Gemini Nano / Gemma 4 E2B, and Ninada 24 kHz neural TTS.">
+    <meta name="description" content="Talk privately in your browser with TinyASR speech recognition, Gemini Nano / LFM2.5-350M / Bonsai 1.7B / Gemma 4 E2B, and Ninada 24 kHz neural TTS.">
     <link rel="canonical" href="https://h3manth.com/ai/nadha/">
     <link rel="stylesheet" href="styles.css">
 </head>
@@ -15,7 +15,9 @@
         <div class="top-bar">
             <span class="brand">Nadha</span>
             <select id="llm-select" class="model-select" aria-label="Language model">
-                <option value="auto" selected>Auto (Gemini Nano / Gemma 4 E2B)</option>
+                <option value="auto" selected>Auto (Gemini Nano / LFM2.5-350M)</option>
+                <option value="lfm25-350m">LFM2.5-350M (243 MB Mobile)</option>
+                <option value="bonsai-1.7b">Bonsai 1.7B 1-bit (277 MB WebGPU)</option>
                 <option value="gemma4-e2b">Gemma 4 E2B (1.9 GB WebGPU)</option>
             </select>
         </div>

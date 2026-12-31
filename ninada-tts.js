@@ -104,6 +104,8 @@ export async function initNinadaTTS(onProgress) {
         importNinadaModule(),
         fetchCachedBytes(NINADA_MODEL_URL, onProgress),
       ]);
+      ort.env.wasm.numThreads = 1;
+      ort.env.wasm.proxy = false;
       const session = await ort.InferenceSession.create(modelBytes, {
         executionProviders: ['wasm'],
         graphOptimizationLevel: 'all',
