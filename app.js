@@ -2,7 +2,7 @@
  * Nadha - On-Device Voice Assistant
  *
  * STT: TinyASR WASM streaming (865 KB Rust WASM + 33.4 MB INT4 Zipformer + Silero VAD)
- * LLM: Auto (Chrome Gemini Nano 0 MB -> Gemma 3 270M WebGPU 276 MB) or Gemma 4 E2B WebGPU (1.91 GB)
+ * LLM: Auto (Chrome Gemini Nano 0 MB -> Gemma 4 E2B WebGPU 1.91 GB) or Gemma 4 E2B WebGPU
  * TTS: Ninada 24 kHz English neural voice (21.7 MB mobile ONNX) with SpeechSynthesis fallback
  */
 
@@ -226,7 +226,7 @@ window.toggleVoice = function toggleVoice() {
 async function loadSelectedLlm(mode) {
   state.llmReady = false;
   state.loadProgress.llm = 5;
-  state.llmLabel = mode === 'gemma4-e2b' ? 'Gemma 4 E2B...' : mode === 'gemma3-270m' ? 'Gemma 3 270M...' : 'Detecting LLM...';
+  state.llmLabel = mode === 'gemma4-e2b' ? 'Gemma 4 E2B...' : 'Detecting LLM...';
   renderStackInfo();
   if (elements.llmSelect) elements.llmSelect.disabled = true;
   setStatus('thinking', `Loading ${mode === 'gemma4-e2b' ? 'Gemma 4 E2B' : 'LLM'}...`);

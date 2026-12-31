@@ -1,19 +1,13 @@
 /**
  * Nadha LLM Engine
  * Modes:
- *   - auto: Chrome Built-in Gemini Nano (0 MB) -> Gemma 3 270M WebGPU (276 MB)
+ *   - auto: Chrome Built-in Gemini Nano (0 MB) -> Gemma 4 E2B WebGPU (1.91 GB)
  *   - gemma4-e2b: Gemma 4 E2B WebGPU (1.91 GB, litert-community/gemma-4-E2B-it-litert-lm)
- *   - gemma3-270m: Gemma 3 270M WebGPU (276 MB, /ai/llm-inference/gemma3-270m-it-q8-web.task)
  *   - chrome-ai: Chrome Built-in Gemini Nano (LanguageModel API)
  */
 
 const MEDIAPIPE_ESM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-genai/+esm';
 const MEDIAPIPE_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-genai@latest/wasm';
-
-const GEMMA3_270M_PATHS = [
-  '/ai/llm-inference/gemma3-270m-it-q8-web.task',
-  'https://h3manth.com/ai/llm-inference/gemma3-270m-it-q8-web.task',
-];
 
 const GEMMA4_E2B_URL =
   'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it-web.task';
@@ -25,9 +19,8 @@ Answer directly without filler phrases like "Sure!" or "Here is".
 If you are unsure, say so briefly.`;
 
 export const LLM_MODES = [
-  { id: 'auto', label: 'Auto (Gemini Nano / Gemma 3)' },
+  { id: 'auto', label: 'Auto (Gemini Nano / Gemma 4 E2B)' },
   { id: 'gemma4-e2b', label: 'Gemma 4 E2B (1.9 GB WebGPU)' },
-  { id: 'gemma3-270m', label: 'Gemma 3 270M (276 MB WebGPU)' },
 ];
 
 export async function detectBuiltinAi() {
@@ -60,28 +53,9 @@ function stripThinkingAndTokens(raw) {
     .replace(/<\|thought>[\s\S]*?<thought\|>/g, '')
     .replace(/<\|thought>[\s\S]*$/g, '')
     .replace(/<turn\|>/g, '')
-    .replace(/<end_of_turn>/g, '')
-    .replace(/<start_of_turn>\s*model\s*/g, '')
     .replace(/<\|turn>\s*model\s*/g, '')
     .replace(/[*_`#]/g, '')
     .trim();
-}
-
-function buildGemma3Prompt(history, userText) {
-  const turns = history.slice(-4);
-  let out = '';
-  for (let i = 0; i < turns.length; i++) {
-    const t = turns[i];
-    if (t.role === 'user') {
-      const prefix = i === 0 ? `${SYSTEM_PROMPT}\n\n` : '';
-      out += `<start_of_turn>user\n${prefix}${t.text}<end_of_turn>\n`;
-    } else {
-      out += `<start_of_turn>model\n${t.text}<end_of_turn>\n`;
-    }
-  }
-  const sysPrefix = turns.length === 0 ? `${SYSTEM_PROMPT}\n\n` : '';
-  out += `<start_of_turn>user\n${sysPrefix}${userText}<end_of_turn>\n<start_of_turn>model\n`;
-  return out;
 }
 
 function buildGemma4Prompt(history, userText) {
@@ -96,7 +70,7 @@ function buildGemma4Prompt(history, userText) {
 }
 
 export function createNadhaLlm() {
-  let activeBackend = null; // 'chrome-ai' | 'gemma3-270m' | 'gemma4-e2b'
+  let activeBackend = null; // 'chrome-ai' | 'gemma4-e2b'
   let activeLabel = '';
   let builtinSession = null;
   let mpEngine = null;
@@ -151,40 +125,29 @@ export function createNadhaLlm() {
     return { fileset: filesetCache, LlmInference };
   }
 
-  async function loadMediaPipeModel(kind, onStatus, gen) {
-    const isGemma4 = kind === 'gemma4-e2b';
-    const displayName = isGemma4 ? 'Gemma 4 E2B' : 'Gemma 3 270M';
-    const sizeLabel = isGemma4 ? '1.9 GB' : '276 MB';
-    onStatus?.({ progress: 12, label: `Loading ${displayName} (${sizeLabel} WebGPU)...` });
+  async function loadGemma4E2B(onStatus, gen) {
+    const displayName = 'Gemma 4 E2B';
+    onStatus?.({ progress: 12, label: `Loading ${displayName} (1.9 GB WebGPU)...` });
 
     const { fileset, LlmInference } = await getMediaPipe();
     if (gen !== loadGeneration) return null;
 
-    const candidates = isGemma4 ? [GEMMA4_E2B_URL] : GEMMA3_270M_PATHS;
-    let lastErr = null;
-    for (const modelAssetPath of candidates) {
-      try {
-        onStatus?.({ progress: 25, label: `Fetching ${displayName} (${sizeLabel})...` });
-        const engine = await LlmInference.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath },
-          maxTokens: isGemma4 ? 2048 : 1024,
-          temperature: 0.7,
-          topK: 40,
-        });
-        if (gen !== loadGeneration) {
-          try { engine.close?.(); } catch {}
-          return null;
-        }
-        mpEngine = engine;
-        activeBackend = kind;
-        activeLabel = displayName;
-        onStatus?.({ progress: 100, label: `${displayName} ready` });
-        return { backend: activeBackend, label: activeLabel };
-      } catch (err) {
-        lastErr = err;
-      }
+    onStatus?.({ progress: 25, label: `Fetching ${displayName} (1.9 GB)...` });
+    const engine = await LlmInference.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: GEMMA4_E2B_URL },
+      maxTokens: 2048,
+      temperature: 0.7,
+      topK: 40,
+    });
+    if (gen !== loadGeneration) {
+      try { engine.close?.(); } catch {}
+      return null;
     }
-    throw lastErr || new Error(`Could not load ${displayName}`);
+    mpEngine = engine;
+    activeBackend = 'gemma4-e2b';
+    activeLabel = displayName;
+    onStatus?.({ progress: 100, label: `${displayName} ready` });
+    return { backend: activeBackend, label: activeLabel };
   }
 
   async function load(mode = 'auto', onStatus) {
@@ -200,19 +163,15 @@ export function createNadhaLlm() {
           return await loadBuiltinAi(apiMode, onStatus);
         } catch (err) {
           if (mode === 'chrome-ai') throw err;
-          console.warn('[Nadha LLM] Gemini Nano init failed, falling back to Gemma 3 270M:', err);
+          console.warn('[Nadha LLM] Gemini Nano init failed, falling back to Gemma 4 E2B:', err);
         }
       } else if (mode === 'chrome-ai') {
         throw new Error('Chrome Built-in Gemini Nano is not available on this device.');
       }
-      return await loadMediaPipeModel('gemma3-270m', onStatus, gen);
+      return await loadGemma4E2B(onStatus, gen);
     }
 
-    if (mode === 'gemma4-e2b') {
-      return await loadMediaPipeModel('gemma4-e2b', onStatus, gen);
-    }
-
-    return await loadMediaPipeModel('gemma3-270m', onStatus, gen);
+    return await loadGemma4E2B(onStatus, gen);
   }
 
   async function generate(userText, onPartial) {
@@ -238,10 +197,7 @@ export function createNadhaLlm() {
         rawReply = await builtinSession.prompt(cleanedInput);
       }
     } else if (mpEngine) {
-      const prompt =
-        activeBackend === 'gemma4-e2b'
-          ? buildGemma4Prompt(history, cleanedInput)
-          : buildGemma3Prompt(history, cleanedInput);
+      const prompt = buildGemma4Prompt(history, cleanedInput);
 
       let accum = '';
       await new Promise((resolve, reject) => {
